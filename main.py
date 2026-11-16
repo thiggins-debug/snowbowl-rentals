@@ -3,11 +3,32 @@
 # These are sample prices and quantities, not actual SnowBowl data.
 # Data is only stored while the program is running this week.
 
-equipment = {
-    "adult_ski_set": {"price": 40.00, "total": 15, "available": 13},
-    "junior_ski_set": {"price": 30.00, "total": 10, "available": 8},
-    "performance_ski_set": {"price": 55.00, "total": 8, "available": 6}
-}
+import csv
+from pathlib import Path
+
+# Find the CSV files beside this script, even from a different working folder.
+folder = Path(__file__).parent
+equipment = {}
+
+
+def load_equipment():
+    equipment.clear()
+    with open(folder / "equipment.csv", newline="") as file:
+        reader = csv.DictReader(file)
+        for row in reader:
+            equipment[row["name"]] = {
+                "price": float(row["price"]),
+                "total": int(row["total"]),
+                "available": int(row["available"])
+            }
+
+
+def save_equipment():
+    with open(folder / "equipment.csv", "w", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow(["name", "price", "total", "available"])
+        for name, item in equipment.items():
+            writer.writerow([name, item["price"], item["total"], item["available"]])
 
 
 # Prints all the menu options from the app plan.
@@ -78,8 +99,15 @@ def add_equipment():
         print("New equipment added.")
 
 
-# Repeats the menu until the user chooses Save and exit.
+# Loads equipment, then repeats the menu until Save and exit.
 def main():
+    try:
+        load_equipment()
+    except (OSError, ValueError, KeyError, csv.Error) as error:
+        print("Could not load the CSV files:", error)
+        print("Keep equipment.csv beside main.py with its original headers.")
+        return
+
     while True:
         show_menu()
         choice = input("Choose an option (1-7): ").strip()
@@ -91,11 +119,17 @@ def main():
         elif choice in ["3", "4", "5", "6"]:
             print("Coming soon")
         elif choice == "7":
-            print("CSV saving comes next week. Changes will not be saved yet.")
-            print("Goodbye!")
+            try:
+                save_equipment()
+            except OSError as error:
+                print("Could not finish saving:", error)
+                print("Fix the file problem and choose Save and exit again.")
+                continue
+            print("Equipment saved. Goodbye!")
             break
         else:
             print("Invalid option. Please choose a number from 1 to 7.")
 
 
-main()
+if __name__ == "__main__":
+    main()
