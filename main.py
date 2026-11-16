@@ -5,10 +5,12 @@
 
 import csv
 from pathlib import Path
+from datetime import datetime
 
 # Find the CSV files beside this script, even from a different working folder.
 folder = Path(__file__).parent
 equipment = {}
+rentals = []
 
 
 def load_equipment():
@@ -29,6 +31,30 @@ def save_equipment():
         writer.writerow(["name", "price", "total", "available"])
         for name, item in equipment.items():
             writer.writerow([name, item["price"], item["total"], item["available"]])
+
+
+def load_rentals():
+    rentals.clear()
+    with open(folder / "rentals.csv", newline="") as file:
+        reader = csv.DictReader(file)
+        for row in reader:
+            rentals.append({
+                "date": row["date"],
+                "customer": row["customer"],
+                "equipment": row["equipment"],
+                "quantity": int(row["quantity"]),
+                "days": int(row["days"]),
+                "total_cost": float(row["total_cost"])
+            })
+
+
+def save_rentals():
+    with open(folder / "rentals.csv", "w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=[
+            "date", "customer", "equipment", "quantity", "days", "total_cost"
+        ])
+        writer.writeheader()
+        writer.writerows(rentals)
 
 
 # Prints all the menu options from the app plan.
@@ -99,13 +125,76 @@ def add_equipment():
         print("New equipment added.")
 
 
-# Loads equipment, then repeats the menu until Save and exit.
+# Records one rental and reduces the number of available sets.
+def record_rental():
+    name = input("Equipment name: ").strip().lower().replace(" ", "_")
+    if name not in equipment:
+        print("That equipment does not exist.")
+        return
+
+    customer = input("Customer name: ").strip()
+    if customer == "":
+        print("Customer name cannot be blank.")
+        return
+
+    rental_date = input("Rental date (YYYY-MM-DD): ").strip()
+    try:
+        parsed_date = datetime.strptime(rental_date, "%Y-%m-%d")
+        rental_date = parsed_date.strftime("%Y-%m-%d")
+    except ValueError:
+        print("Enter a real date using YYYY-MM-DD.")
+        return
+
+    try:
+        quantity = int(input("Number of sets to rent: "))
+        days = int(input("Number of rental days: "))
+    except ValueError:
+        print("Quantity and days must be whole numbers.")
+        return
+
+    if quantity <= 0 or days <= 0:
+        print("Quantity and days must be greater than zero.")
+        return
+    if quantity > equipment[name]["available"]:
+        print("Not enough equipment available.")
+        return
+
+    total_cost = round(equipment[name]["price"] * quantity * days, 2)
+    rental = {
+        "date": rental_date,
+        "customer": customer,
+        "equipment": name,
+        "quantity": quantity,
+        "days": days,
+        "total_cost": total_cost
+    }
+    rentals.append(rental)
+    equipment[name]["available"] -= quantity
+    print(f"Rental recorded. Total cost: ${total_cost:.2f}")
+
+
+def view_rental_report():
+    print("\n--- Rental Report ---")
+    if len(rentals) == 0:
+        print("No rentals recorded yet.")
+        return
+    total = 0
+    for rental in rentals:
+        print(f"{rental['date']} | {rental['customer']} | {rental['equipment']} | "
+              f"{rental['quantity']} sets | {rental['days']} days | "
+              f"${rental['total_cost']:.2f}")
+        total += rental["total_cost"]
+    print(f"Total rental charges: ${total:.2f}")
+
+
+# Loads both files once, then repeats the menu until Save and exit.
 def main():
     try:
         load_equipment()
+        load_rentals()
     except (OSError, ValueError, KeyError, csv.Error) as error:
         print("Could not load the CSV files:", error)
-        print("Keep equipment.csv beside main.py with its original headers.")
+        print("Keep equipment.csv and rentals.csv beside main.py with their original headers.")
         return
 
     while True:
@@ -116,16 +205,21 @@ def main():
             view_equipment()
         elif choice == "2":
             add_equipment()
-        elif choice in ["3", "4", "5", "6"]:
+        elif choice == "3":
+            record_rental()
+        elif choice == "5":
+            view_rental_report()
+        elif choice in ["4", "6"]:
             print("Coming soon")
         elif choice == "7":
             try:
                 save_equipment()
+                save_rentals()
             except OSError as error:
                 print("Could not finish saving:", error)
                 print("Fix the file problem and choose Save and exit again.")
                 continue
-            print("Equipment saved. Goodbye!")
+            print("Equipment and rentals saved. Goodbye!")
             break
         else:
             print("Invalid option. Please choose a number from 1 to 7.")
