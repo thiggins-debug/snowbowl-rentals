@@ -173,18 +173,36 @@ def record_rental():
     print(f"Rental recorded. Total cost: ${total_cost:.2f}")
 
 
+def sets_by_equipment():
+    counts = dict.fromkeys(equipment, 0)
+    for rental in rentals:
+        name = rental["equipment"]
+        counts[name] = counts.get(name, 0) + rental["quantity"]
+    return counts
+
+
 def view_rental_report():
     print("\n--- Rental Report ---")
     if len(rentals) == 0:
         print("No rentals recorded yet.")
         return
-    total = 0
+    counts = sets_by_equipment()
+    total = sum(rental["total_cost"] for rental in rentals)
+    most = max(counts.values())
+    leaders = [name for name in counts if counts[name] == most]
+    print(f"Rentals recorded: {len(rentals)}")
+    print(f"Sets rented: {sum(counts.values())}")
+    print(f"Total rental charges: ${total:.2f}")
+    print(f"Average charge per rental: ${total / len(rentals):.2f}")
+    print(f"Most rented: {', '.join(leaders)} ({most} sets each)")
+    print("Sets rented by equipment:")
+    for name, count in counts.items():
+        print(f"  {name}: {count}")
+    print("Rental details:")
     for rental in rentals:
         print(f"{rental['date']} | {rental['customer']} | {rental['equipment']} | "
               f"{rental['quantity']} sets | {rental['days']} days | "
               f"${rental['total_cost']:.2f}")
-        total += rental["total_cost"]
-    print(f"Total rental charges: ${total:.2f}")
 
 
 # Loads both files once, then repeats the menu until Save and exit.
