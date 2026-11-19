@@ -20,7 +20,7 @@ the shop keep available?
 4. Choose an option from the menu.
 5. Choose **7. Save and exit** to save equipment and rentals before closing.
 
-The program uses Python's standard library. No extra packages are needed.
+Install matplotlib once with `python -m pip install matplotlib` before creating charts.
 
 ## Menu Options
 
@@ -28,9 +28,10 @@ The program uses Python's standard library. No extra packages are needed.
 2. Add equipment — adds a new equipment type or restocks an existing type.
 3. Record a rental — records a customer's rental and lowers available quantity.
 4. Close the day — planned for a later update; currently shows Coming soon.
-5. View rental report — shows rental records and total rental charges.
+5. View rental report — shows rental count, sets rented, total and average charges, most-rented equipment, sets per equipment type, and rental details.
 6. Run simulation — planned for a later update; currently shows Coming soon.
 7. Save and exit — saves both CSV files and closes the program.
+8. Create rental charts — saves two PNGs using all rentals currently in the app.
 
 ## Files
 
@@ -38,6 +39,20 @@ The program uses Python's standard library. No extra packages are needed.
 - `equipment.csv` — stores equipment names, daily prices, total quantities, and available quantities.
 - `rentals.csv` — stores each rental's date, customer, equipment, quantity, days, and total cost.
 - `README.md` — explains the project and how to use it.
+- `sets_by_equipment.png` — bar chart of sets rented per equipment type.
+- `sets_by_day.png` — line chart of sets checked out on each recorded rental date.
+
+## Charts
+
+These examples use fictional rentals. Choose option 8 after recording rentals to update both images with your shop's figures.
+
+![Sets rented by equipment type](sets_by_equipment.png)
+
+Adult ski sets account for five of the nine sample checkouts, making them the first type to check when planning restocks.
+
+![Sets checked out by rental start date](sets_by_day.png)
+
+Five sets went out on November 15, the busiest sample day, so the shop would have needed five sets ready for pickup.
 
 ## Author
 
