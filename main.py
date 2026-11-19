@@ -67,6 +67,7 @@ def show_menu():
     print("5. View rental report")
     print("6. Run simulation")
     print("7. Save and exit")
+    print("8. Create rental charts")
 
 
 # Prints each equipment type and all of its details.
@@ -205,6 +206,49 @@ def view_rental_report():
               f"${rental['total_cost']:.2f}")
 
 
+def charts():
+    if not rentals:
+        print("No rentals recorded yet.")
+        return
+    import matplotlib.pyplot as plt
+    import matplotlib.dates as mdates
+    from matplotlib.ticker import MaxNLocator
+
+    counts = sets_by_equipment()
+    names = [name.replace("_", " ").title() for name in counts]
+    fig, ax = plt.subplots(figsize=(8, max(3.5, len(names) * 0.42)))
+    ax.barh(names, counts.values(), color="#28786e")
+    ax.set(title="Which equipment gets rented most?", xlabel="Sets rented",
+           ylabel="Equipment type")
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+    fig.tight_layout()
+    plt.savefig(folder / "sets_by_equipment.png", dpi=150)
+    plt.close(fig)
+
+    daily = {}
+    for rental in rentals:
+        day = datetime.strptime(rental["date"], "%Y-%m-%d").date()
+        daily[day] = daily.get(day, 0) + rental["quantity"]
+    days = sorted(daily)
+    fig, ax = plt.subplots(figsize=(8, 4))
+    ax.plot(days, [daily[day] for day in days], marker="o", color="#24658b")
+    ax.set(title="How many sets leave the shop on rental dates?",
+           xlabel="Rental start date", ylabel="Sets checked out")
+    ax.set_ylim(bottom=0)
+    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+    locator = mdates.AutoDateLocator(minticks=2, maxticks=7, interval_multiples=False)
+    if len(days) == 1:
+        ax.set_xticks(days)
+    else:
+        ax.xaxis.set_major_locator(locator)
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %d, %Y"))
+    fig.autofmt_xdate()
+    fig.tight_layout()
+    plt.savefig(folder / "sets_by_day.png", dpi=150)
+    plt.close(fig)
+    print("Saved sets_by_equipment.png and sets_by_day.png beside main.py.")
+
+
 # Loads both files once, then repeats the menu until Save and exit.
 def main():
     try:
@@ -217,7 +261,7 @@ def main():
 
     while True:
         show_menu()
-        choice = input("Choose an option (1-7): ").strip()
+        choice = input("Choose an option (1-8): ").strip()
 
         if choice == "1":
             view_equipment()
@@ -229,6 +273,8 @@ def main():
             view_rental_report()
         elif choice in ["4", "6"]:
             print("Coming soon")
+        elif choice == "8":
+            charts()
         elif choice == "7":
             try:
                 save_equipment()
@@ -240,8 +286,9 @@ def main():
             print("Equipment and rentals saved. Goodbye!")
             break
         else:
-            print("Invalid option. Please choose a number from 1 to 7.")
+            print("Invalid option. Please choose a number from 1 to 8.")
 
 
 if __name__ == "__main__":
     main()
+
