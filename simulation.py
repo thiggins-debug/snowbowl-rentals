@@ -43,4 +43,24 @@ def run_simulation():
     else:
         print(f"Recommendation: have {recommended} adult ski sets ready per busy day.")
 
-    
+    save_chart(results)
+
+
+def save_chart(results):
+    import matplotlib.pyplot as plt
+
+    stock, averages = zip(*results)
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    bars = ax.bar(stock, averages, width=1.7, color="#28786e")
+    ax.bar_label(bars, fmt="%.2f", padding=3)
+    ax.axhline(TARGET, color="#995012", linestyle="--",
+               label=f"Target: at most {TARGET:g} per day")
+    ax.set(title="Adult ski rental requests missed on a busy day",
+           xlabel="Adult ski sets ready at opening", ylabel="Average unfilled requests",
+           xticks=stock, ylim=(0, max(max(averages), TARGET, 1) * 1.18))
+    ax.legend()
+    fig.tight_layout()
+    path = Path(__file__).with_name("simulation_results.png")
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    print(f"Saved {path.name} beside main.py.")
