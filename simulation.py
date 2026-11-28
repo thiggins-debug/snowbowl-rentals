@@ -17,3 +17,30 @@ def simulate_day(stock, rng):
     return max(0, requests - stock)
 
 
+def average_unfilled(stock):
+    """Average the number of missed requests over many busy days."""
+    rng = random.Random(SEED)
+    total = 0
+    for day in range(TRIALS):
+        total += simulate_day(stock, rng)
+    return total / TRIALS
+
+
+def run_simulation():
+    print(f"\nAdult ski rentals over {TRIALS:,} simulated busy days")
+    print(f"{'Sets ready':>10}  {'Avg unfilled requests per day':>29}")
+    results = []
+    recommended = None
+    for stock in sorted(STOCK_OPTIONS):
+        average = average_unfilled(stock)
+        results.append((stock, average))
+        print(f"{stock:>10}  {average:>29.2f}")
+        if recommended is None and average <= TARGET:
+            recommended = stock
+
+    if recommended is None:
+        print(f"No stock level met the target of {TARGET:g} missed requests per day.")
+    else:
+        print(f"Recommendation: have {recommended} adult ski sets ready per busy day.")
+
+    

@@ -3,6 +3,7 @@
 # These are sample prices and quantities, not actual SnowBowl data.
 # Data is only stored while the program is running this week.
 
+import simulation
 import csv
 from pathlib import Path
 from datetime import datetime
@@ -271,7 +272,9 @@ def main():
             record_rental()
         elif choice == "5":
             view_rental_report()
-        elif choice in ["4", "6"]:
+        elif choice == "6":
+            simulation.run_simulation()
+        elif choice == "4":
             print("Coming soon")
         elif choice == "8":
             charts()
