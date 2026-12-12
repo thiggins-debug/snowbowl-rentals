@@ -1,1 +1,16 @@
 date,customer,equipment,quantity,days,total_cost
+2026-11-16,Maya Nelson,adult_ski_set,2,1,80.0
+2026-11-16,Leo Martin,junior_ski_set,1,1,30.0
+2026-11-17,Nora Fields,adult_ski_set,1,2,80.0
+2026-11-17,Ian Wells,performance_ski_set,1,1,55.0
+2026-11-18,Grace Lee,junior_ski_set,2,1,60.0
+2026-11-18,Alex Reed,adult_ski_set,1,1,40.0
+2026-11-19,Elena Moore,adult_ski_set,2,1,80.0
+2026-11-19,Sam Baker,performance_ski_set,1,2,110.0
+2026-11-20,Owen Park,junior_ski_set,2,1,60.0
+2026-11-20,Ruby Lane,adult_ski_set,2,2,160.0
+2026-11-21,Ada Bell,adult_ski_set,3,1,120.0
+2026-11-21,Noah Clark,junior_ski_set,3,1,90.0
+2026-11-21,Lucy Stone,performance_ski_set,2,1,110.0
+2026-11-22,Eli Turner,adult_ski_set,2,1,80.0
+2026-11-22,Ava James,performance_ski_set,1,1,55.0

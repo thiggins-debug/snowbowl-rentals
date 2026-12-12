@@ -1,22 +1,17 @@
-# Teddy Higgins
-# SnowBowl Montana Rental Shop - Week 2
-# These are sample prices and quantities, not actual SnowBowl data.
-# Data is only stored while the program is running this week.
-
-import simulation
 import csv
-from pathlib import Path
-from datetime import datetime
+import reports
+import simulation
 
-# Find the CSV files beside this script, even from a different working folder.
-folder = Path(__file__).parent
+
+# Run the app from the project folder so it can open the two CSV files.
 equipment = {}
 rentals = []
 
 
+# Load stock and daily rates from the equipment file.
 def load_equipment():
     equipment.clear()
-    with open(folder / "equipment.csv", newline="") as file:
+    with open("equipment.csv", newline="") as file:
         reader = csv.DictReader(file)
         for row in reader:
             equipment[row["name"]] = {
@@ -26,17 +21,19 @@ def load_equipment():
             }
 
 
+# Write the current stock and rates to the equipment file.
 def save_equipment():
-    with open(folder / "equipment.csv", "w", newline="") as file:
+    with open("equipment.csv", "w", newline="") as file:
         writer = csv.writer(file)
         writer.writerow(["name", "price", "total", "available"])
         for name, item in equipment.items():
             writer.writerow([name, item["price"], item["total"], item["available"]])
 
 
+# Read rental records and convert numeric fields for calculations.
 def load_rentals():
     rentals.clear()
-    with open(folder / "rentals.csv", newline="") as file:
+    with open("rentals.csv", newline="") as file:
         reader = csv.DictReader(file)
         for row in reader:
             rentals.append({
@@ -49,13 +46,146 @@ def load_rentals():
             })
 
 
+# Write all rental records using the original column names.
 def save_rentals():
-    with open(folder / "rentals.csv", "w", newline="") as file:
+    with open("rentals.csv", "w", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=[
             "date", "customer", "equipment", "quantity", "days", "total_cost"
         ])
         writer.writeheader()
         writer.writerows(rentals)
+
+
+# Prints each equipment type and all of its details.
+def view_equipment():
+    print("\n--- Equipment ---")
+    for name in equipment:
+        item = equipment[name]
+        print("\nEquipment:", name.replace("_", " ").title())
+        print(f"Daily price: ${item['price']:.2f}")
+        print("Total quantity:", item["total"])
+        print("Available quantity:", item["available"])
+
+
+# Read a bounded whole number without converting oversized or nonnumeric input.
+def read_count(prompt, maximum):
+    while True:
+        value = input(f"{prompt} (1 to {maximum}): ").strip()
+        if len(value) <= len(str(maximum)) and value.isascii() and value.isdigit():
+            number = int(value)
+            if 1 <= number <= maximum:
+                return number
+        print(f"Enter a whole number between 1 and {maximum}.")
+
+
+# Normalize equipment names so spaces, underscores, and capitalization match.
+def equipment_name():
+    name = input("Equipment type (for example, Adult Ski Set): ").strip().lower()
+    return "_".join(name.replace("_", " ").split())
+
+
+# Check a person's or item's name before storing it in the CSV.
+def valid_name(name):
+    if len(name) > 60:
+        return False
+    has_letter = False
+    for character in name:
+        if character.isalpha():
+            has_letter = True
+        elif character not in " _-.'’":
+            return False
+    return has_letter
+
+
+# Read a daily price in dollars with up to two decimal places.
+def read_price():
+    while True:
+        value = input("Daily price in dollars (0.01 to 500.00): ").strip()
+        parts = value.split(".")
+        digits = value.replace(".", "", 1)
+        if len(value) <= 6 and digits.isascii() and digits.isdigit():
+            if len(parts) == 1 or len(parts[1]) <= 2:
+                price = float(value)
+                if 0 < price <= 500:
+                    return price
+        print("Enter a price from $0.01 to $500.00, such as 40.00.")
+
+
+# Add a new type or increase the stock for an existing type.
+def add_equipment():
+    name = equipment_name()
+    if not valid_name(name):
+        print("Use a descriptive equipment name of up to 60 letters and spaces.")
+        return
+    if name in equipment:
+        item = equipment[name]
+        if item["total"] >= 500:
+            print("This type already has the maximum of 500 sets.")
+            return
+        quantity = read_count("Sets to add", 500 - item["total"])
+        item["total"] += quantity
+        item["available"] += quantity
+    else:
+        price = read_price()
+        quantity = read_count("Starting stock in sets", 500)
+        equipment[name] = {"price": price, "total": quantity, "available": quantity}
+    print(f"Added {quantity} sets. Available {name.replace('_', ' ')}: {equipment[name]['available']}.")
+
+
+# Validate a calendar date by checking its parts against the actual month length.
+def read_date(prompt):
+    value = input(prompt).strip()
+    parts = value.split("-")
+    if len(value) == 10 and len(parts) == 3:
+        year, month, day = parts
+        digits = year + month + day
+        if len(year) == 4 and len(month) == 2 and digits.isascii() and digits.isdigit():
+            year, month, day = int(year), int(month), int(day)
+            if 2000 <= year <= 2100 and 1 <= month <= 12:
+                month_lengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+                if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0):
+                    month_lengths[1] = 29
+                if 1 <= day <= month_lengths[month - 1]:
+                    return value
+    print("Enter a real date from 2000 through 2100, such as 2026-11-21.")
+    return ""
+
+
+# Record a checkout only after the details and stock level have been validated.
+def record_rental():
+    name = equipment_name()
+    if name not in equipment:
+        print("Unknown equipment. Choose 1 to see the available types.")
+        return
+    item = equipment[name]
+    if item["available"] == 0:
+        print("All sets of this type are checked out.")
+        return
+    customer = input("Customer's full name: ").strip()
+    if not valid_name(customer):
+        print("Enter a customer name using letters, spaces, or name punctuation.")
+        return
+    rental_date = read_date("Rental date (YYYY-MM-DD): ")
+    if rental_date == "":
+        return
+    quantity = read_count("Sets to rent", item["available"])
+    days = read_count("Rental length in days", 30)
+    charge = round(item["price"] * quantity * days, 2)
+    rentals.append({"date": rental_date, "customer": customer, "equipment": name,
+                    "quantity": quantity, "days": days, "total_cost": charge})
+    item["available"] -= quantity
+    print(f"Rental recorded for {customer}. Charge: ${charge:.2f}. Sets remaining: {item['available']}.")
+
+
+# Save the shop records and show the closing totals for the date entered.
+def close_day():
+    day = read_date("Date to close (YYYY-MM-DD): ")
+    if day == "":
+        return
+    save_equipment()
+    save_rentals()
+    reports.closing_summary(day, rentals)
+    print("Equipment and rentals saved.")
 
 
 # Prints all the menu options from the app plan.
@@ -71,195 +201,10 @@ def show_menu():
     print("8. Create rental charts")
 
 
-# Prints each equipment type and all of its details.
-def view_equipment():
-    print("\n--- Equipment ---")
-    for name in equipment:
-        item = equipment[name]
-        print("\nEquipment:", name)
-        print(f"Daily price: ${item['price']:.2f}")
-        print("Total quantity:", item["total"])
-        print("Available quantity:", item["available"])
-
-
-# Keeps asking until the user enters a positive whole number.
-def get_quantity():
-    while True:
-        try:
-            quantity = int(input("Number of sets to add: "))
-            if quantity > 0:
-                return quantity
-            else:
-                print("Enter a whole number greater than zero.")
-        except ValueError:
-            print("Please enter a whole number, like 5.")
-
-
-# Restocks an existing type or adds a new type with its price and quantity.
-def add_equipment():
-    name = input("Equipment name: ").strip().lower().replace(" ", "_")
-    while name == "":
-        print("The name cannot be blank.")
-        name = input("Equipment name: ").strip().lower().replace(" ", "_")
-
-    if name in equipment:
-        quantity = get_quantity()
-        equipment[name]["total"] += quantity
-        equipment[name]["available"] += quantity
-        print("Equipment quantity updated.")
-    else:
-        while True:
-            try:
-                price = float(input("Daily rental price: $"))
-                if 0 < price < float("inf"):
-                    break
-                else:
-                    print("Enter a positive, finite price.")
-            except ValueError:
-                print("Please enter a number, like 40.00.")
-
-        quantity = get_quantity()
-        equipment[name] = {
-            "price": price,
-            "total": quantity,
-            "available": quantity
-        }
-        print("New equipment added.")
-
-
-# Records one rental and reduces the number of available sets.
-def record_rental():
-    name = input("Equipment name: ").strip().lower().replace(" ", "_")
-    if name not in equipment:
-        print("That equipment does not exist.")
-        return
-
-    customer = input("Customer name: ").strip()
-    if customer == "":
-        print("Customer name cannot be blank.")
-        return
-
-    rental_date = input("Rental date (YYYY-MM-DD): ").strip()
-    try:
-        parsed_date = datetime.strptime(rental_date, "%Y-%m-%d")
-        rental_date = parsed_date.strftime("%Y-%m-%d")
-    except ValueError:
-        print("Enter a real date using YYYY-MM-DD.")
-        return
-
-    try:
-        quantity = int(input("Number of sets to rent: "))
-        days = int(input("Number of rental days: "))
-    except ValueError:
-        print("Quantity and days must be whole numbers.")
-        return
-
-    if quantity <= 0 or days <= 0:
-        print("Quantity and days must be greater than zero.")
-        return
-    if quantity > equipment[name]["available"]:
-        print("Not enough equipment available.")
-        return
-
-    total_cost = round(equipment[name]["price"] * quantity * days, 2)
-    rental = {
-        "date": rental_date,
-        "customer": customer,
-        "equipment": name,
-        "quantity": quantity,
-        "days": days,
-        "total_cost": total_cost
-    }
-    rentals.append(rental)
-    equipment[name]["available"] -= quantity
-    print(f"Rental recorded. Total cost: ${total_cost:.2f}")
-
-
-def sets_by_equipment():
-    counts = dict.fromkeys(equipment, 0)
-    for rental in rentals:
-        name = rental["equipment"]
-        counts[name] = counts.get(name, 0) + rental["quantity"]
-    return counts
-
-
-def view_rental_report():
-    print("\n--- Rental Report ---")
-    if len(rentals) == 0:
-        print("No rentals recorded yet.")
-        return
-    counts = sets_by_equipment()
-    total = sum(rental["total_cost"] for rental in rentals)
-    most = max(counts.values())
-    leaders = [name for name in counts if counts[name] == most]
-    print(f"Rentals recorded: {len(rentals)}")
-    print(f"Sets rented: {sum(counts.values())}")
-    print(f"Total rental charges: ${total:.2f}")
-    print(f"Average charge per rental: ${total / len(rentals):.2f}")
-    print(f"Most rented: {', '.join(leaders)} ({most} sets each)")
-    print("Sets rented by equipment:")
-    for name, count in counts.items():
-        print(f"  {name}: {count}")
-    print("Rental details:")
-    for rental in rentals:
-        print(f"{rental['date']} | {rental['customer']} | {rental['equipment']} | "
-              f"{rental['quantity']} sets | {rental['days']} days | "
-              f"${rental['total_cost']:.2f}")
-
-
-def charts():
-    if not rentals:
-        print("No rentals recorded yet.")
-        return
-    import matplotlib.pyplot as plt
-    import matplotlib.dates as mdates
-    from matplotlib.ticker import MaxNLocator
-
-    counts = sets_by_equipment()
-    names = [name.replace("_", " ").title() for name in counts]
-    fig, ax = plt.subplots(figsize=(8, max(3.5, len(names) * 0.42)))
-    ax.barh(names, counts.values(), color="#28786e")
-    ax.set(title="Which equipment gets rented most?", xlabel="Sets rented",
-           ylabel="Equipment type")
-    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-    fig.tight_layout()
-    plt.savefig(folder / "sets_by_equipment.png", dpi=150)
-    plt.close(fig)
-
-    daily = {}
-    for rental in rentals:
-        day = datetime.strptime(rental["date"], "%Y-%m-%d").date()
-        daily[day] = daily.get(day, 0) + rental["quantity"]
-    days = sorted(daily)
-    fig, ax = plt.subplots(figsize=(8, 4))
-    ax.plot(days, [daily[day] for day in days], marker="o", color="#24658b")
-    ax.set(title="How many sets leave the shop on rental dates?",
-           xlabel="Rental start date", ylabel="Sets checked out")
-    ax.set_ylim(bottom=0)
-    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
-    locator = mdates.AutoDateLocator(minticks=2, maxticks=7, interval_multiples=False)
-    if len(days) == 1:
-        ax.set_xticks(days)
-    else:
-        ax.xaxis.set_major_locator(locator)
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %d, %Y"))
-    fig.autofmt_xdate()
-    fig.tight_layout()
-    plt.savefig(folder / "sets_by_day.png", dpi=150)
-    plt.close(fig)
-    print("Saved sets_by_equipment.png and sets_by_day.png beside main.py.")
-
-
 # Loads both files once, then repeats the menu until Save and exit.
 def main():
-    try:
-        load_equipment()
-        load_rentals()
-    except (OSError, ValueError, KeyError, csv.Error) as error:
-        print("Could not load the CSV files:", error)
-        print("Keep equipment.csv and rentals.csv beside main.py with their original headers.")
-        return
-
+    load_equipment()
+    load_rentals()
     while True:
         show_menu()
         choice = input("Choose an option (1-8): ").strip()
@@ -271,27 +216,20 @@ def main():
         elif choice == "3":
             record_rental()
         elif choice == "5":
-            view_rental_report()
+            reports.view_rental_report(equipment, rentals)
         elif choice == "6":
             simulation.run_simulation()
         elif choice == "4":
-            print("Coming soon")
+            close_day()
         elif choice == "8":
-            charts()
+            reports.charts(equipment, rentals)
         elif choice == "7":
-            try:
-                save_equipment()
-                save_rentals()
-            except OSError as error:
-                print("Could not finish saving:", error)
-                print("Fix the file problem and choose Save and exit again.")
-                continue
+            save_equipment()
+            save_rentals()
             print("Equipment and rentals saved. Goodbye!")
             break
         else:
             print("Invalid option. Please choose a number from 1 to 8.")
 
 
-if __name__ == "__main__":
-    main()
-
+main()
